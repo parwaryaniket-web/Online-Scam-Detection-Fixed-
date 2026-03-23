@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Result — SPD</title>
+  <link rel="stylesheet" href="../css/bootstrap.min.css" />
+  <link rel="stylesheet" href="../css/style.css" />
+  <style>
+    /* ── Page layout ── */
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    /* ── Card ── */
+    .result-card {
+      background: rgba(8, 8, 8, 0.80);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 2.5rem 3rem;
+      max-width: 700px;
+      width: 100%;
+      color: #ececec;
+    }
+
+    .result-card h2 {
+      font-family: Azonix, sans-serif;
+      font-size: 1.6rem;
+      letter-spacing: 3px;
+      color: #fff;
+      margin-bottom: 1.6rem;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      padding-bottom: 0.8rem;
+    }
+
+    /* ── Info rows ── */
+    .info-row {
+      display: flex;
+      gap: 0.6rem;
+      margin-bottom: 0.7rem;
+      font-size: 0.97rem;
+      flex-wrap: wrap;
+    }
+    .info-row .lbl {
+      color: #888;
+      min-width: 120px;
+      flex-shrink: 0;
+    }
+    .info-row .val {
+      color: #ddd;
+      word-break: break-word;
+    }
+
+    /* ── Submitted text box ── */
+    .text-box {
+      background: rgba(255,255,255,0.06);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      font-size: 0.93rem;
+      color: #bbb;
+      max-height: 130px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin-top: 0.3rem;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    /* ── Verdict box ── */
+    .verdict {
+      margin-top: 1.6rem;
+      border-radius: 10px;
+      padding: 1.4rem 1.8rem;
+      text-align: center;
+      display: none;
+    }
+    .verdict.spam {
+      background: rgba(220, 53, 69, 0.18);
+      border: 2px solid #dc3545;
+    }
+    .verdict.ham {
+      background: rgba(40, 167, 69, 0.18);
+      border: 2px solid #28a745;
+    }
+    .verdict-label {
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: 6px;
+      font-family: Azonix, sans-serif;
+    }
+    .verdict.spam .verdict-label { color: #ff6b6b; }
+    .verdict.ham  .verdict-label { color: #6bffa8; }
+
+    .verdict-desc {
+      margin-top: 0.5rem;
+      font-size: 0.95rem;
+      color: #ccc;
+    }
+
+    /* ── Confidence bar ── */
+    .conf-bar-wrap {
+      margin-top: 1rem;
+    }
+    .conf-bar-track {
+      background: rgba(255,255,255,0.1);
+      border-radius: 20px;
+      height: 8px;
+      overflow: hidden;
+    }
+    .conf-bar-fill {
+      height: 100%;
+      border-radius: 20px;
+      transition: width 0.6s ease;
+    }
+    .spam .conf-bar-fill  { background: #ff6b6b; }
+    .ham  .conf-bar-fill  { background: #6bffa8; }
+    .conf-bar-pct {
+      font-size: 0.82rem;
+      color: #999;
+      margin-top: 0.3rem;
+      text-align: right;
+    }
+
+    /* ── Button ── */
+    .btn-back {
+      margin-top: 2rem;
+      padding: 0.5rem 2.5rem;
+      border-radius: 6px;
+      background: #f4eeee;
+      border: none;
+      font-size: 1rem;
+      cursor: pointer;
+      font-family: Roboto, sans-serif;
+      transition: background 0.2s;
+    }
+    .btn-back:hover { background: #ddd; }
+
+    /* ── No result ── */
+    #no-result { margin-top: 1.2rem; color: #888; font-size: 0.95rem; }
+  </style>
+</head>
+
+<body>
+  <div class="result-card">
+
+    <h2>Detection Result</h2>
+
+    <!-- Algorithm -->
+    <div class="info-row">
+      <span class="lbl">Algorithm</span>
+      <span class="val" id="out-algo">—</span>
+    </div>
+
+    <!-- Confidence score -->
+    <div class="info-row">
+      <span class="lbl">Confidence</span>
+      <span class="val" id="out-confidence">—</span>
+    </div>
+
+    <!-- Submitted text -->
+    <div class="info-row" style="flex-direction:column; gap:0.3rem;">
+      <span class="lbl">Submitted Text</span>
+      <div class="text-box" id="out-text">—</div>
+    </div>
+
+    <!-- Verdict -->
+    <div class="verdict" id="verdict-box">
+      <div class="verdict-label" id="out-prediction"></div>
+      <div class="verdict-desc"  id="verdict-desc"></div>
+
+      <!-- Confidence bar -->
+      <div class="conf-bar-wrap" id="conf-bar-wrap" style="display:none;">
+        <div class="conf-bar-track">
+          <div class="conf-bar-fill" id="conf-bar" style="width:0%;"></div>
+        </div>
+        <div class="conf-bar-pct" id="conf-bar-pct"></div>
+      </div>
+    </div>
+
+    <p id="no-result">No prediction received.</p>
+
+    <button class="btn-back" onclick="window.location.href='../index.html'">
+      &#8592; Check Another
+    </button>
+
+  </div>
+
+  <script>
+    (function () {
+      var params     = new URLSearchParams(window.location.search);
+      var text       = params.get("text")       || "";
+      var algo       = params.get("algorithm")  || "";
+      var prediction = params.get("prediction") || "";
+      var confidence = params.get("confidence") || "";
+
+      /* Fill static fields */
+      document.getElementById("out-algo").textContent = algo || "—";
+      document.getElementById("out-text").textContent = text || "(no text)";
+
+      if (!prediction) return;
+
+      /* Hide "no result" message */
+      document.getElementById("no-result").style.display = "none";
+
+      var isSpam   = prediction.toLowerCase() === "spam";
+      var verdictEl = document.getElementById("verdict-box");
+
+      verdictEl.style.display = "block";
+      verdictEl.className     = "verdict " + (isSpam ? "spam" : "ham");
+
+      document.getElementById("out-prediction").textContent = prediction.toUpperCase();
+      document.getElementById("verdict-desc").textContent   = isSpam
+        ? "⚠  This message appears to be SPAM. Be cautious!"
+        : "✔  This message looks safe (NOT SPAM).";
+
+      /* Confidence */
+      var confEl = document.getElementById("out-confidence");
+      var confNum = parseFloat(confidence);
+
+      if (!isNaN(confNum)) {
+        var absConf = Math.abs(confNum);
+        confEl.textContent = absConf.toFixed(4);
+
+        /* Bar: map absConf (0–10) to 0–100% */
+        var pct = Math.min(100, (absConf / 10) * 100).toFixed(1);
+        document.getElementById("conf-bar-wrap").style.display = "block";
+        document.getElementById("conf-bar").style.width        = pct + "%";
+        document.getElementById("conf-bar-pct").textContent    = pct + "% certainty";
+      } else {
+        confEl.textContent = "N/A";
+      }
+    })();
+  </script>
+</body>
+</html>
